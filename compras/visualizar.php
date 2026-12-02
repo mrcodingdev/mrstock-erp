@@ -61,28 +61,40 @@ $badgeStatus = match($compra['status']) {
     default     => 'bg-secondary'
 };
 
+if (($_GET['formato'] ?? '') === 'pdf') {
+    require_once __DIR__ . '/../inc/relatorio_pdf.php';
+    $reais = static fn ($valor): string => 'R$ ' . number_format((float)$valor, 2, ',', '.');
+    $pdf = new RelatorioPdf(
+        'Ordem de compra #' . $id,
+        'Registrada em ' . date('d/m/Y H:i', strtotime($compra['data_compra']))
+    );
+    $pdf->resumo([
+        'Itens na ordem' => (string)count($itens),
+        'Valor total' => $reais($compra['valor_total']),
+    ]);
+    $pdf->tabela('Dados da ordem', [['Campo', 46, 'L'], ['Informação', 136, 'L']], [
+        ['Fornecedor', $compra['fornecedor_nome'] ?: 'Não identificado'],
+        ['CNPJ', $compra['fornecedor_cnpj'] ?: '—'],
+        ['Contato', $compra['fornecedor_contato'] ?: '—'],
+        ['Nota fiscal', $compra['numero_nota'] ?: 'Sem número'],
+        ['Pagamento', $compra['tipo_pagamento'] ?: 'A combinar'],
+        ['Situação', $compra['status']],
+        ['Operador', $compra['username'] ?: 'Sistema'],
+    ]);
+    $pdf->tabela('Itens da ordem', [
+        ['Produto', 65, 'L'], ['Cód. de barras', 33, 'L'], ['Qtd.', 18, 'R'],
+        ['Custo un. (R$)', 32, 'R'], ['Subtotal (R$)', 34, 'R'],
+    ], array_map(static fn ($item) => [
+        $item['produto_nome'] ?: 'Produto #' . $item['produto_id'],
+        $item['codigo_de_barra'] ?: '—',
+        number_format((float)$item['quantidade'], (float)$item['quantidade'] == (int)$item['quantidade'] ? 0 : 3, ',', '.'),
+        $reais($item['preco_unitario']), $reais($item['subtotal']),
+    ], $itens));
+    $pdf->enviar('mrstock-ordem-' . $id . '.pdf');
+}
+
 require_once __DIR__ . '/../inc/header.php';
 ?>
-
-<style>
-@media print {
-    .sidebar-wrapper, .topbar, .btn-no-print, .no-print, .alert {
-        display: none !important;
-    }
-    .main-panel {
-        margin-left: 0 !important;
-        padding: 0 !important;
-    }
-    .content-body {
-        margin: 0 !important;
-        box-shadow: none !important;
-    }
-    .card {
-        border: 1px solid #ddd !important;
-        box-shadow: none !important;
-    }
-}
-</style>
 
 <div class="content-header d-flex justify-content-between align-items-start mb-3 gap-3">
     <div>
@@ -95,9 +107,9 @@ require_once __DIR__ . '/../inc/header.php';
         <a href="<?= BASE_URL ?>/compras/index.php" class="btn btn-sm btn-secondary text-white fw-semibold shadow-sm px-3 py-1">
             <i class="fas fa-arrow-left me-1"></i> Voltar
         </a>
-        <button type="button" class="btn btn-sm btn-primary text-white fw-semibold shadow-sm px-3 py-1" onclick="window.print()">
-            <i class="fas fa-print me-1"></i> Imprimir Ordem
-        </button>
+        <a href="?id=<?= $id ?>&amp;formato=pdf" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-primary text-white fw-semibold shadow-sm px-3 py-1">
+            <i class="fas fa-file-pdf me-1" aria-hidden="true"></i> Abrir PDF
+        </a>
     </div>
 </div>
 

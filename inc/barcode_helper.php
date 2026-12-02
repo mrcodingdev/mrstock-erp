@@ -4,13 +4,8 @@
  * 100% Offline, puro PHP, sem bibliotecas externas.
  */
 
-if (!function_exists('gerarBarcodeSVG')) {
-    function gerarBarcodeSVG($code, $width = 180, $height = 45, $showText = false) {
-        $code = trim((string)$code);
-        if (empty($code)) {
-            $code = '000000';
-        }
-
+if (!function_exists('gerarBarcodeModulos')) {
+    function gerarBarcodeModulos(string $code): string {
         // Tabela de padrões Code 128 (B)
         $patterns = [
             ' ' => '212222', '!' => '222122', '"' => '222221', '#' => '121223', '$' => '121322',
@@ -59,17 +54,21 @@ if (!function_exists('gerarBarcodeSVG')) {
 
         // Checksum char
         $checkVal = $checksum % 103;
-        $checkChar = chr($checkVal + 32);
-        $codeSequence[] = $patterns[$checkChar] ?? $patterns[' '];
+        $controles = ['114113', '114311', '411113', '411311', '113141', '114131', '311141', '411131'];
+        $codeSequence[] = $checkVal < 95 ? $patterns[chr($checkVal + 32)] : $controles[$checkVal - 95];
         $codeSequence[] = $stopPattern;
 
-        // Montar barras (larguras em módulos)
-        $fullModules = implode('', $codeSequence);
-        $totalModules = 0;
-        for ($k = 0; $k < strlen($fullModules); $k++) {
-            $totalModules += (int)$fullModules[$k];
-        }
+        return implode('', $codeSequence);
+    }
+}
 
+if (!function_exists('gerarBarcodeSVG')) {
+    function gerarBarcodeSVG($code, $width = 180, $height = 45, $showText = false) {
+        $code = trim((string)$code);
+        if (empty($code)) {
+            $code = '000000';
+        }
+        $fullModules = gerarBarcodeModulos($code);
         $barHeight = $showText ? ($height - 14) : $height;
         $svgBars = '';
         $currentX = 0;

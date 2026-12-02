@@ -3,7 +3,7 @@
  * MrStock ERP - Consulta e Painel Fiscal NFC-e
  * Módulo de Consulta de Cupons Fiscais, Chaves de Acesso e Auditoria Fiscal
  */
-$pageTitle  = 'Consulta Fiscal NFC-e';
+$pageTitle  = 'Cupons simulados';
 $activePage = 'fiscal';
 require_once __DIR__ . '/../inc/database.php';
 require_once __DIR__ . '/../inc/auth.php';
@@ -151,8 +151,8 @@ require_once __DIR__ . '/../inc/header.php';
     <!-- ══ HEADER DA PÁGINA ═════════════════════════════════════════════════ -->
     <div class="content-header d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
         <div>
-            <h2 class="fw-bold text-dark m-0"><i class="fas fa-receipt text-primary me-2"></i>Consulta Fiscal NFC-e</h2>
-            <p class="text-muted m-0">Consulte os cupons fiscais e chaves de acesso NFC-e gerados nas vendas.</p>
+            <h2 class="fw-bold text-dark m-0"><i class="fas fa-receipt text-primary me-2"></i>Cupons simulados</h2>
+            <p class="text-muted m-0">Consulte comprovantes de venda da simulação acadêmica. Sem valor fiscal.</p>
         </div>
         <div class="d-flex gap-2">
             <a href="<?= BASE_URL ?>/vendas/pdv.php" class="btn btn-primary fw-bold shadow-sm">
@@ -164,7 +164,7 @@ require_once __DIR__ . '/../inc/header.php';
     <div class="content-body">
         <?php if (isset($_GET['msg']) && $_GET['msg'] === 'sucesso'): ?>
         <div class="alert alert-success alert-dismissible fade show shadow-sm border-0 mb-3" role="alert">
-            <i class="fas fa-check-circle me-2"></i> <strong>Venda registrada e NFC-e emitido com sucesso!</strong>
+            <i class="fas fa-check-circle me-2"></i> <strong>Venda registrada e comprovante gerado.</strong>
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
         </div>
         <?php endif; ?>
@@ -192,9 +192,9 @@ require_once __DIR__ . '/../inc/header.php';
                 <div class="so-card p-3 mb-0 h-100">
                     <div class="d-flex align-items-center justify-content-between">
                         <div>
-                            <span class="text-muted text-uppercase fw-bold text-xs d-block mb-1">Faturamento Fiscal</span>
+                            <span class="text-muted text-uppercase fw-bold text-xs d-block mb-1">Total das vendas</span>
                             <h3 class="fw-bold text-dark m-0 tabular-nums" data-kpi="<?= $totalFaturamentoFiscal ?>">R$ <?= number_format($totalFaturamentoFiscal, 2, ',', '.') ?></h3>
-                            <small class="text-muted">Total acobertado por NFC-e</small>
+                            <small class="text-muted">Vendas vinculadas aos cupons simulados</small>
                         </div>
                         <div class="kpi-icon-box kpi-icon-box--success">
                             <i class="fas fa-file-invoice-dollar"></i>
@@ -296,7 +296,7 @@ require_once __DIR__ . '/../inc/header.php';
                             <tr>
                                 <th scope="col" width="14%">Data da Emissão</th>
                                 <th scope="col" width="8%" class="text-center">ID Venda</th>
-                                <th scope="col" width="34%">Chave de Acesso (44 dígitos)</th>
+                                <th scope="col" width="34%">Chave simulada (44 dígitos)</th>
                                 <th scope="col" width="16%">Cliente</th>
                                 <th scope="col" width="12%">Pagamento</th>
                                 <th scope="col" width="10%" class="text-end">Total Cupom</th>
@@ -334,7 +334,7 @@ require_once __DIR__ . '/../inc/header.php';
                                         <span class="text-dark fw-bold tabular-nums">R$ <?= number_format((float)$cf['total'], 2, ',', '.') ?></span>
                                     </td>
                                     <td class="text-center">
-                                        <a href="<?= BASE_URL ?>/vendas/cupom.php?venda_id=<?= $cf['venda_id'] ?>" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-primary shadow-sm" title="Visualizar Cupom Fiscal da Venda #<?= $cf['venda_id'] ?>" aria-label="Visualizar Cupom Fiscal da Venda #<?= $cf['venda_id'] ?>">
+                                        <a href="<?= BASE_URL ?>/vendas/cupom.php?venda_id=<?= $cf['venda_id'] ?>" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-primary shadow-sm" title="Abrir comprovante da venda #<?= $cf['venda_id'] ?>" aria-label="Abrir comprovante da venda #<?= $cf['venda_id'] ?>">
                                             <i class="fas fa-receipt me-1"></i> Ver Cupom
                                         </a>
                                     </td>
@@ -344,8 +344,8 @@ require_once __DIR__ . '/../inc/header.php';
                                 <tr>
                                     <td colspan="7" class="text-center py-5 text-muted">
                                         <i class="fas fa-receipt fs-1 d-block mb-3 text-secondary opacity-50"></i>
-                                        <span class="fw-semibold d-block text-dark mb-1">Nenhum cupom fiscal encontrado</span>
-                                        <span class="text-muted text-xs"><?= $hasActiveFilters ? 'Nenhum cupom fiscal corresponde aos filtros informados.' : 'Nenhum cupom fiscal emitido até o momento.' ?></span>
+                                        <span class="fw-semibold d-block text-dark mb-1">Nenhum cupom simulado encontrado</span>
+                                        <span class="text-muted text-xs"><?= $hasActiveFilters ? 'Nenhum cupom simulado corresponde aos filtros informados.' : 'Nenhum cupom simulado emitido até o momento.' ?></span>
                                     </td>
                                 </tr>
                             <?php endif; ?>

@@ -70,7 +70,7 @@ require_once __DIR__ . '/../inc/header.php';
 <div class="content-header d-flex justify-content-between align-items-start mb-3 gap-3">
     <div>
         <h2 class="fw-bold text-dark m-0"><i class="fa-solid fa-file-invoice-dollar text-primary me-2"></i>Central de Relatórios</h2>
-        <p class="text-muted m-0">Emissão de relatórios oficiais em PDF A4 de alta fidelidade e exportação de planilhas em Excel.</p>
+        <p class="text-muted m-0">Relatórios em PDF A4 e exportação de dados para planilhas.</p>
     </div>
     <div class="d-flex align-items-center gap-2 flex-shrink-0 no-print">
         <a href="<?= BASE_URL ?>/relatorios/logs.php" class="btn btn-sm btn-secondary text-white fw-semibold shadow-sm px-3 py-1">
@@ -192,7 +192,7 @@ require_once __DIR__ . '/../inc/header.php';
                     <!-- Botões de Ação 100% Sólidos -->
                     <div class="d-flex gap-2 flex-wrap pt-2">
                         <a href="<?= BASE_URL ?>/relatorios/pdf.php?tipo=completo" target="_blank" rel="noopener noreferrer" class="btn btn-primary fw-bold shadow-sm flex-fill text-white">
-                            <i class="fa-solid fa-file-pdf me-1"></i> Visualizar / Imprimir PDF
+                            <i class="fa-solid fa-file-pdf me-1"></i> Abrir PDF
                         </a>
                         <a href="<?= BASE_URL ?>/relatorios/excel.php?tipo=completo" class="btn btn-success fw-bold shadow-sm flex-fill text-white">
                             <i class="fa-solid fa-file-excel me-1"></i> Baixar Planilha Excel
@@ -235,7 +235,7 @@ require_once __DIR__ . '/../inc/header.php';
                     <!-- Botões de Ação 100% Sólidos -->
                     <div class="d-flex gap-2 flex-wrap pt-2">
                         <a href="<?= BASE_URL ?>/relatorios/pdf.php?tipo=baixo" target="_blank" rel="noopener noreferrer" class="btn btn-primary fw-bold shadow-sm flex-fill text-white">
-                            <i class="fa-solid fa-file-pdf me-1"></i> Visualizar / Imprimir PDF
+                            <i class="fa-solid fa-file-pdf me-1"></i> Abrir PDF
                         </a>
                         <a href="<?= BASE_URL ?>/relatorios/excel.php?tipo=baixo" class="btn btn-success fw-bold shadow-sm flex-fill text-white">
                             <i class="fa-solid fa-file-excel me-1"></i> Baixar Planilha Excel
@@ -278,7 +278,7 @@ require_once __DIR__ . '/../inc/header.php';
                     <!-- Botões de Ação 100% Sólidos -->
                     <div class="d-flex gap-2 flex-wrap pt-2">
                         <a href="<?= BASE_URL ?>/relatorios/pdf.php?tipo=validade" target="_blank" rel="noopener noreferrer" class="btn btn-primary fw-bold shadow-sm flex-fill text-white">
-                            <i class="fa-solid fa-file-pdf me-1"></i> Visualizar / Imprimir PDF
+                            <i class="fa-solid fa-file-pdf me-1"></i> Abrir PDF
                         </a>
                         <a href="<?= BASE_URL ?>/relatorios/excel.php?tipo=validade" class="btn btn-success fw-bold shadow-sm flex-fill text-white">
                             <i class="fa-solid fa-file-excel me-1"></i> Baixar Planilha Excel

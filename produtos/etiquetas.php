@@ -58,13 +58,15 @@ if ($isPost) {
     $qtds = $_POST['qtd_etiquetas'] ?? [];
 
     if (!empty($itensSelecionados)) {
-        $cleanIds = array_filter(array_map('intval', (array)$itensSelecionados));
+        $cleanIds = array_values(array_unique(array_filter(
+            array_map(static fn ($id) => filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]), (array)$itensSelecionados)
+        )));
         if (!empty($cleanIds)) {
             $placeholders = implode(',', array_fill(0, count($cleanIds), '?'));
             $stmtSel = $pdo->prepare("SELECT p.id, p.nome, p.preco_venda, p.codigo_de_barra, c.nome AS categoria_nome 
                                       FROM produtos p 
                                       LEFT JOIN categorias c ON p.categoria_id = c.id 
-                                      WHERE p.id IN ($placeholders)
+                                      WHERE p.id IN ($placeholders) AND p.status = 'ativo'
                                       ORDER BY p.nome ASC");
             $stmtSel->execute($cleanIds);
             $prodsMap = [];
@@ -72,7 +74,7 @@ if ($isPost) {
                 $prodsMap[(int)$row['id']] = $row;
             }
 
-            foreach ($itensSelecionados as $prodId) {
+            foreach ($cleanIds as $prodId) {
                 $prodId = (int)$prodId;
                 if (isset($prodsMap[$prodId])) {
                     $p = $prodsMap[$prodId];
@@ -80,17 +82,22 @@ if ($isPost) {
                     $barcodeFinal = !empty($p['codigo_de_barra']) ? $p['codigo_de_barra'] : str_pad((string)$p['id'], 8, '0', STR_PAD_LEFT);
                     for ($k = 0; $k < $qtdCopias; $k++) {
                         $etiquetasParaGerar[] = [
-                            'id'              => $p['id'],
                             'nome'            => $p['nome'],
                             'preco'           => (float)$p['preco_venda'],
                             'codigo_de_barra' => $barcodeFinal,
-                            'categoria'       => $p['categoria_nome'] ?? 'Geral'
                         ];
                     }
                 }
             }
         }
     }
+}
+
+if ($etiquetasParaGerar !== []) {
+    require_once __DIR__ . '/../inc/relatorio_pdf.php';
+    $pdf = new RelatorioPdf('Etiquetas de produtos', count($etiquetasParaGerar) . ' etiquetas para impressão em folha A4.', rodape: 'Etiquetas de produtos');
+    $pdf->etiquetas($etiquetasParaGerar);
+    $pdf->enviar('mrstock-etiquetas.pdf');
 }
 
 require_once __DIR__ . '/../inc/header.php';
@@ -101,17 +108,12 @@ require_once __DIR__ . '/../inc/header.php';
     <div class="d-flex justify-content-between align-items-center mb-4 no-print flex-wrap gap-3">
         <div>
             <h4 class="fw-bold text-dark m-0"><i class="fas fa-barcode text-primary me-2"></i> Gerador & Impressão de Etiquetas</h4>
-            <small class="text-muted">Geração de etiquetas térmicas e folhas A4 com código de barras vetorial SVG puro.</small>
+            <small class="text-muted">Folha A4 em PDF com preços e códigos de barras vetoriais.</small>
         </div>
         <div class="d-flex gap-2 align-items-center flex-wrap">
             <a href="<?= BASE_URL ?>/produtos/index.php" class="btn btn-secondary shadow-sm">
                 <i class="fas fa-arrow-left me-1"></i> Voltar aos Produtos
             </a>
-            <?php if (!empty($etiquetasParaGerar)): ?>
-            <button type="button" class="btn btn-success fw-bold shadow-sm" onclick="window.print()">
-                <i class="fas fa-print me-1"></i> Imprimir Folha (<?= count($etiquetasParaGerar) ?> <?= count($etiquetasParaGerar) === 1 ? 'etiqueta' : 'etiquetas' ?>)
-            </button>
-            <?php endif; ?>
         </div>
     </div>
 
@@ -168,7 +170,7 @@ require_once __DIR__ . '/../inc/header.php';
             <?php if (empty($produtos)): ?>
                 <?= render_empty_state('Nenhum produto encontrado', 'Não encontramos produtos ativos com os filtros selecionados.', BASE_URL . '/produtos/etiquetas.php') ?>
             <?php else: ?>
-            <form method="POST" action="<?= BASE_URL ?>/produtos/etiquetas.php<?= (!empty($catFiltro) || !empty($buscaFiltro)) ? '?' . http_build_query(array_filter(['categoria_id' => $catFiltro, 'busca' => $buscaFiltro])) : '' ?>" id="formEtiquetas">
+            <form method="POST" action="<?= BASE_URL ?>/produtos/etiquetas.php<?= (!empty($catFiltro) || !empty($buscaFiltro)) ? '?' . http_build_query(array_filter(['categoria_id' => $catFiltro, 'busca' => $buscaFiltro])) : '' ?>" id="formEtiquetas" target="_blank" rel="noopener">
                 <?= csrf_input() ?>
                 <input type="hidden" name="imprimir_etiquetas" value="1">
 
@@ -228,7 +230,7 @@ require_once __DIR__ . '/../inc/header.php';
 
                 <div class="mt-3 text-end">
                     <button type="submit" class="btn btn-primary px-4 fw-bold shadow-sm">
-                        <i class="fas fa-tags me-2"></i> Gerar Visualização de Etiquetas
+                        <i class="fas fa-tags me-2"></i> Abrir etiquetas em PDF
                     </button>
                 </div>
             </form>
@@ -236,44 +238,11 @@ require_once __DIR__ . '/../inc/header.php';
         </div>
     </div>
 
-    <!-- ══ ÁREA DE IMPRESSÃO DAS ETIQUETAS (VISÍVEL EM TELA E IMPRESSORA) ══════ -->
-    <?php if (!empty($etiquetasParaGerar)): ?>
-    <div class="so-card">
-        <div class="so-card-header no-print d-flex justify-content-between align-items-center flex-wrap gap-2">
-            <h5 class="so-card-title m-0">
-                <i class="fas fa-eye text-success me-1"></i> 2. Pré-visualização da Grade de Etiquetas (<?= count($etiquetasParaGerar) ?> <?= count($etiquetasParaGerar) === 1 ? 'unidade' : 'unidades' ?>)
-            </h5>
-            <button type="button" class="btn btn-success btn-sm fw-bold shadow-sm" onclick="window.print()">
-                <i class="fas fa-print me-1"></i> Imprimir Agora
-            </button>
-        </div>
-        <div class="so-card-body p-3">
-            <div class="label-sheet-grid">
-                <?php foreach ($etiquetasParaGerar as $etq): ?>
-                <div class="label-item-card">
-                    <div class="d-flex justify-content-between align-items-center w-100 mb-1" style="font-size:0.6875rem;">
-                        <span class="fw-bold text-uppercase" style="color:var(--mr-bg-primary); letter-spacing: 0.5px;">MrStock ERP</span>
-                        <span class="text-muted text-truncate" style="max-width: 110px;"><?= htmlspecialchars($etq['categoria']) ?></span>
-                    </div>
-                    <div class="label-prod-name" title="<?= htmlspecialchars($etq['nome']) ?>">
-                        <?= htmlspecialchars($etq['nome']) ?>
-                    </div>
-                    <div class="my-1 d-flex justify-content-center w-100">
-                        <?= gerarBarcodeSVG($etq['codigo_de_barra'], 170, 42, true) ?>
-                    </div>
-                    <div class="label-prod-price tabular-nums">
-                        R$ <?= number_format($etq['preco'], 2, ',', '.') ?>
-                    </div>
-                </div>
-                <?php endforeach; ?>
-            </div>
-        </div>
-    </div>
-    <?php elseif ($isPost): ?>
+    <?php if ($isPost): ?>
     <div class="alert alert-warning no-print d-flex align-items-center gap-2 shadow-sm" role="alert">
         <i class="fas fa-triangle-exclamation fs-5 text-warning"></i>
         <div>
-            <strong>Atenção:</strong> Nenhum produto foi selecionado para gerar etiquetas. Por favor, marque ao menos um produto na tabela acima antes de clicar em <em>Gerar Visualização</em>.
+            <strong>Atenção:</strong> Nenhum produto foi selecionado para gerar etiquetas. Por favor, marque ao menos um produto na tabela acima antes de clicar em <em>Abrir etiquetas em PDF</em>.
         </div>
     </div>
     <?php endif; ?>

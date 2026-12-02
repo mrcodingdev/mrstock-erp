@@ -207,6 +207,36 @@ foreach ($topCategorias as $tc) {
     $dataTopCat[]   = round((float)$tc['total_faturado'], 2);
 }
 
+if (($_GET['formato'] ?? '') === 'pdf') {
+    require_once __DIR__ . '/../inc/relatorio_pdf.php';
+
+    $reais = static fn ($valor): string => 'R$ ' . number_format((float)$valor, 2, ',', '.');
+    $inteiro = static fn ($valor): string => number_format((int)$valor, 0, ',', '.');
+    $pdf = new RelatorioPdf('Análise de vendas', $periodoNome . ' | Lucro estimado com o custo de compra atual.');
+    $pdf->resumo([
+        'Vendas' => $inteiro($qtdVendasPeriodo), 'Faturamento' => $reais($faturamentoPeriodo),
+        'Lucro bruto estimado' => $reais($lucroPeriodo), 'Ticket médio' => $reais($ticketMedioPeriodo),
+    ]);
+    $pdf->tabela('Indicadores complementares', [['Indicador', 120, 'L'], ['Valor', 62, 'R']], [
+        ['Margem bruta estimada', number_format($margemPercentual, 2, ',', '.') . '%'],
+        ['Valor de venda do estoque atual', $reais($patrimonioEstoque)],
+        ['Custo do estoque atual', $reais($custoEstoque)],
+        ['Margem potencial em estoque', $reais($lucroEstoque)],
+    ]);
+    $pdf->tabela('Evolução no período', [['Data', 58, 'L'], ['Faturamento (R$)', 62, 'R'], ['Lucro estimado (R$)', 62, 'R']],
+        array_map(static fn ($i) => [
+            $labelsEvolucao[$i], $reais($dataFaturamento[$i]), $reais($dataLucro[$i]),
+        ], array_keys($labelsEvolucao))
+    );
+    $pdf->tabela('Produtos mais vendidos', [['Produto', 106, 'L'], ['Unidades', 28, 'R'], ['Total (R$)', 48, 'R']],
+        array_map(static fn ($p) => [$p['nome'], $inteiro($p['total_vendido']), $reais($p['total_faturado'])], $topProdutos)
+    );
+    $pdf->tabela('Categorias com maior faturamento', [['Categoria', 106, 'L'], ['Unidades', 28, 'R'], ['Total (R$)', 48, 'R']],
+        array_map(static fn ($c) => [$c['categoria_nome'], $inteiro($c['total_itens']), $reais($c['total_faturado'])], $topCategorias)
+    );
+    $pdf->enviar('mrstock-analise-' . $periodo . '.pdf');
+}
+
 $extraHead = '<script src="' . BASE_URL . '/js/chart.min.js"></script>
 <style>
 .chart-container {
@@ -220,64 +250,7 @@ $extraHead = '<script src="' . BASE_URL . '/js/chart.min.js"></script>
     min-height: auto !important;
   }
 }
-@media print {
-  *, *::before, *::after {
-    animation: none !important;
-    transition: none !important;
-    box-shadow: none !important;
-  }
-  .content-body,
-  .content-body .row {
-    display: block !important;
-    width: 100% !important;
-    margin: 0 !important;
-    padding: 0 !important;
-  }
-  .content-body .row > [class*="col-"] {
-    display: block !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    flex: none !important;
-    float: none !important;
-    margin-bottom: 1.5rem !important;
-    padding: 0 !important;
-    page-break-inside: avoid !important;
-    break-inside: avoid !important;
-  }
-  .so-card {
-    display: block !important;
-    height: auto !important;
-    min-height: auto !important;
-    margin-bottom: 1.5rem !important;
-    page-break-inside: avoid !important;
-    break-inside: avoid !important;
-    border: 1px solid #cbd5e1 !important;
-    box-shadow: none !important;
-    overflow: visible !important;
-  }
-  .so-card-body {
-    display: block !important;
-    overflow: visible !important;
-    padding: 1rem !important;
-  }
-  .chart-container {
-    position: relative !important;
-    height: 280px !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    page-break-inside: avoid !important;
-    break-inside: avoid !important;
-    display: block !important;
-  }
-  canvas {
-    max-width: 100% !important;
-    height: 280px !important;
-    display: block !important;
-  }
-  .btn, .btn-group, .so-sidebar, .so-header, .no-print, .content-header .btn-group, .content-header button {
-    display: none !important;
-  }
-}
+
 </style>';
 require_once __DIR__ . '/../inc/header.php';
 ?>
@@ -305,10 +278,10 @@ require_once __DIR__ . '/../inc/header.php';
                     <i class="fas fa-calendar me-1"></i> 12 Meses (Ano)
                 </a>
             </div>
-            <!-- Botão de Impressão Sólido -->
-            <button type="button" class="btn btn-sm btn-secondary text-white shadow-sm fw-semibold" onclick="prepararEImprimir()">
-                <i class="fas fa-print me-1"></i> Imprimir / Salvar PDF
-            </button>
+            <a href="<?= BASE_URL ?>/relatorios/analise.php?periodo=<?= rawurlencode($periodo) ?>&amp;formato=pdf"
+               target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-secondary text-white shadow-sm fw-semibold">
+                <i class="fas fa-file-pdf me-1" aria-hidden="true"></i> Abrir PDF
+            </a>
         </div>
     </div>
 
@@ -640,33 +613,6 @@ new Chart(document.getElementById('chartTopProdutos'), {
     }
 });
 
-function prepararEImprimir() {
-    if (typeof Chart !== 'undefined' && Chart.instances) {
-        Object.values(Chart.instances).forEach(function(c) {
-            c.resize();
-            c.render();
-        });
-    }
-    setTimeout(function() {
-        window.print();
-    }, 150);
-}
-window.addEventListener('beforeprint', function() {
-    if (typeof Chart !== 'undefined' && Chart.instances) {
-        Object.values(Chart.instances).forEach(function(c) {
-            c.resize();
-            c.render();
-        });
-    }
-});
-window.addEventListener('afterprint', function() {
-    if (typeof Chart !== 'undefined' && Chart.instances) {
-        Object.values(Chart.instances).forEach(function(c) {
-            c.resize();
-            c.render();
-        });
-    }
-});
 </script>
 
 <?php require_once __DIR__ . '/../inc/footer.php'; ?>

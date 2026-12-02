@@ -417,6 +417,26 @@ $equipeSuporte = [
     ['nome' => 'Eduardo Sugahara', 'funcao' => 'Demonstração e Navegação do Sistema'],
 ];
 
+if (($_GET['formato'] ?? '') === 'pdf') {
+    require_once __DIR__ . '/inc/relatorio_pdf.php';
+    $texto = static fn (string $html): string => html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $pdf = new RelatorioPdf('Guia de operação', 'Atalhos do caixa, procedimentos e perguntas frequentes.', rodape: 'Central de Ajuda');
+    $pdf->tabela('Atalhos do caixa', [['Tecla', 17, 'L'], ['Ação', 55, 'L'], ['Descrição', 110, 'L']],
+        array_map(static fn ($atalho) => [$atalho['tecla'], $atalho['acao'], $atalho['descricao']], $atalhosPdv)
+    );
+    foreach ($modulosAjuda as $modulo) {
+        $linhas = array_map(static fn ($passo) => [
+            $passo['num'] . '. ' . $passo['tit'], $texto($passo['desc']),
+        ], $modulo['passos']);
+        $linhas[] = ['Dica', $texto($modulo['dica'])];
+        $pdf->tabela($modulo['titulo'], [['Etapa', 60, 'L'], ['Como fazer', 122, 'L']], $linhas);
+    }
+    $pdf->tabela('Perguntas frequentes', [['Pergunta', 65, 'L'], ['Resposta', 117, 'L']],
+        array_map(static fn ($faq) => [$faq['pergunta'], $texto($faq['resposta'])], $faqItems)
+    );
+    $pdf->enviar('mrstock-guia-operacao.pdf');
+}
+
 require_once __DIR__ . '/inc/header.php';
 ?>
 
@@ -499,28 +519,6 @@ require_once __DIR__ . '/inc/header.php';
 .so-callout-warning { border-left: 4px solid #d97706 !important; background-color: #fffbeb; }
 .so-callout-danger  { border-left: 4px solid #dc2626 !important; background-color: #fef2f2; }
 
-/* Estilização para Impressão Limpa */
-@media print {
-    .so-sidebar, .so-header, .so-search-hero, .so-chips-bar, .no-print, .btn-print-guide {
-        display: none !important;
-    }
-    .main-panel {
-        margin-left: 0 !important;
-        padding: 0 !important;
-    }
-    .so-card {
-        border: 1px solid #94a3b8 !important;
-        box-shadow: none !important;
-        break-inside: avoid;
-        margin-bottom: 1.5rem !important;
-    }
-    .accordion-collapse {
-        display: block !important;
-    }
-    .accordion-button::after {
-        display: none !important;
-    }
-}
 </style>
 
 <div class="content-header d-flex justify-content-between align-items-start mb-3 gap-3">
@@ -532,9 +530,9 @@ require_once __DIR__ . '/inc/header.php';
         <a href="<?= BASE_URL ?>/docs/MRSTOCK_MANUAL_DO_USUARIO_v2.2.0_FINAL.pdf" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-primary text-white fw-semibold shadow-sm px-3 py-1">
             <i class="fa-solid fa-book-open me-1"></i> Manual em PDF
         </a>
-        <button type="button" class="btn btn-sm btn-secondary text-white fw-semibold shadow-sm px-3 py-1 btn-print-guide" onclick="window.print()">
-            <i class="fas fa-print me-1"></i> Imprimir Guia
-        </button>
+        <a href="?formato=pdf" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-secondary text-white fw-semibold shadow-sm px-3 py-1">
+            <i class="fas fa-file-pdf me-1" aria-hidden="true"></i> Guia em PDF
+        </a>
     </div>
 </div>
 
