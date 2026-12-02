@@ -2,25 +2,23 @@
 
 body {
     margin: 0;
-    background: #f4f6f3;
-    color: #1d2822;
-    font: 15px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif;
-    font-variant-numeric: tabular-nums;
+    background: #e9eeea;
+    color: #202521;
+    font: 14px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 
 .cupom-layout {
-    width: min(720px, calc(100% - 28px));
-    margin: clamp(18px, 6vw, 60px) auto;
+    width: min(372px, calc(100% - 28px));
+    margin: clamp(18px, 6vw, 54px) auto;
 }
 
-.cupom-acoes, .cupom-exportar, .cupom-cabecalho, .cupom-marca, .cupom-rodape {
+.cupom-acoes, .cupom-exportar {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
 }
 
-.cupom-acoes, .cupom-cabecalho, .cupom-rodape { justify-content: space-between; }
-.cupom-acoes { margin-bottom: 14px; }
+.cupom-acoes { justify-content: space-between; margin-bottom: 13px; }
 .cupom-exportar { flex-wrap: wrap; justify-content: flex-end; }
 
 .cupom-botao, .cupom-voltar {
@@ -28,8 +26,8 @@ body {
     align-items: center;
     min-height: 44px;
     border-radius: 6px;
-    padding: 8px 12px;
-    font-size: .875rem;
+    padding: 8px 10px;
+    font-size: .8125rem;
     font-weight: 650;
 }
 
@@ -40,45 +38,46 @@ body {
 .cupom-acoes a:focus-visible { outline: 2px solid #32694a; outline-offset: 3px; }
 
 .cupom {
-    background: #fff;
-    border: 1px solid #d0d9d3;
-    border-radius: 10px;
-    padding: clamp(15px, 5vw, 36px);
+    position: relative;
+    background: #fffef9;
+    border: 1px solid #d5d8ce;
+    border-bottom: 0;
+    box-shadow: 0 8px 18px #263d2c15;
+    padding: clamp(14px, 5vw, 24px) clamp(12px, 4vw, 22px) 20px;
+    font: 13px/1.5 'Courier New', Courier, monospace;
 }
 
-.cupom-cabecalho { padding-bottom: 14px; border-bottom: 1px solid #284936; }
-.cupom-marca { color: #284936; }
-.cupom-marca img { background: #284936; padding: 3px; border-radius: 4px; }
-.cupom-data, .cupom-documento, .cupom-rodape { font-size: .8125rem; color: #4e5853; }
-h1 { font-size: clamp(1.5rem, 5vw, 2rem); margin: 19px 0 3px; letter-spacing: -.025em; }
-h2 { font-size: 1rem; margin: 0 0 10px; }
-.cupom-simulacao { color: #4e5853; font-size: .875rem; margin: 0; }
-
-.cupom-dados {
-    display: grid;
-    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto;
-    gap: 14px 20px;
-    margin: 25px 0;
+.cupom::after {
+    content: '';
+    position: absolute;
+    inset: auto -1px -7px;
+    height: 8px;
+    background: linear-gradient(135deg, #fffef9 25%, transparent 26%) 0 0 / 16px 16px repeat-x,
+                linear-gradient(225deg, #fffef9 25%, transparent 26%) 0 0 / 16px 16px repeat-x;
 }
 
-.cupom-dados dt { color: #4e5853; font-size: .8125rem; }
-.cupom-dados dd { margin: 3px 0 0; overflow-wrap: anywhere; }
-.cupom-total dd { font-weight: 750; color: #284936; font-size: 1.25rem; white-space: nowrap; }
+.cupom-marca { font-size: 1.2rem; text-transform: uppercase; overflow-wrap: anywhere; }
+.cupom-cabecalho { text-align: center; padding-bottom: 13px; }
+.cupom h1 { font: inherit; font-weight: 700; margin: 5px 0 2px; text-transform: uppercase; }
+.cupom-data, .cupom-simulacao { margin: 0; }
+.cupom-simulacao { margin-top: 8px; font-weight: 700; font-size: .75rem; }
+.cupom h2 { margin: 9px 0 4px; font: inherit; font-weight: 700; text-transform: uppercase; }
 
-.cupom-itens { width: 100%; border-collapse: collapse; font-size: .875rem; }
-.cupom-itens th, .cupom-itens td { padding: 9px 8px; text-align: right; }
-.cupom-itens th { background: #e8efea; color: #284936; }
+.cupom-cabecalho, .cupom-totais, .cupom-rodape { border-bottom: 1px dashed #848a81; }
+.cupom-itens { width: 100%; border-collapse: collapse; font-size: .75rem; }
+.cupom-itens th, .cupom-itens td { padding: 5px 3px; text-align: right; vertical-align: top; }
+.cupom-itens th { border-bottom: 1px dashed #848a81; }
 .cupom-itens :is(th, td):first-child { text-align: left; overflow-wrap: anywhere; }
 .cupom-itens td:not(:first-child) { white-space: nowrap; }
-.cupom-itens tbody tr:nth-child(odd) { background: #f4f7f4; }
-.cupom-rodape { border-top: 1px solid #d0d9d3; padding-top: 14px; margin-top: 18px; }
-.cupom-rodape strong { color: #284936; text-align: right; }
+.cupom-totais { border-top: 1px dashed #848a81; padding: 10px 0; margin: 8px 0 0; }
+.cupom-totais div { display: flex; justify-content: space-between; gap: 8px; }
+.cupom-totais dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+.cupom-total { font-size: .95rem; font-weight: 700; text-transform: uppercase; padding: 4px 0; }
+.cupom-rodape { padding: 10px 0; overflow-wrap: anywhere; }
 
-@media (max-width: 480px) {
-    .cupom-dados { grid-template-columns: minmax(0, 1fr) auto; }
-    .cupom-dados > :first-child { grid-column: 1 / -1; }
-    .cupom-itens { font-size: .75rem; }
-    .cupom-itens th, .cupom-itens td { padding: 7px 4px; }
+@media (max-width: 360px) {
     .cupom-itens td:not(:first-child) { white-space: normal; overflow-wrap: anywhere; }
-    .cupom-acoes { align-items: flex-start; }
+    .cupom-itens td { font-size: .6875rem; }
 }
+
+.cupom-codigo { display: block; color: #484e49; font-size: .6875rem; }

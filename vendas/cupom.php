@@ -43,9 +43,10 @@ $stmtItens->execute([$venda_id]);
 $itens = $stmtItens->fetchAll();
 
 // Carrega parâmetros da loja dinamicamente da tabela configuracoes
-$stmtConfig = $pdo->query("SELECT chave, valor FROM configuracoes WHERE chave = 'pdv_impressora'");
+$stmtConfig = $pdo->query("SELECT chave, valor FROM configuracoes WHERE chave IN ('pdv_impressora', 'empresa_nome')");
 $configMap = $stmtConfig->fetchAll(PDO::FETCH_KEY_PAIR);
 
+$nomeLoja = trim((string)($configMap['empresa_nome'] ?? '')) ?: 'MrStock ERP';
 $formatoImpressora = $configMap['pdv_impressora'] ?? '80mm';
 $bobinaConfigurada = in_array($formatoImpressora, ['58mm', '80mm'], true);
 $reais = static fn ($valor): string => 'R$ ' . number_format((float)$valor, 2, ',', '.');
@@ -70,7 +71,8 @@ if (($_GET['formato'] ?? '') === 'pdf') {
         ? (int)$formatoImpressora : null;
     $pdf = new RelatorioPdf(
         'Cupom de venda #' . $numeroVenda,
-        'Simulação acadêmica. Sem valor fiscal.' . "\n" . 'Venda em ' . $dataVenda,
+        ($nomeLoja === 'MrStock ERP' ? '' : $nomeLoja . "\n")
+            . 'Simulação acadêmica' . "\n" . 'Sem valor fiscal' . "\n" . 'Venda em ' . $dataVenda,
         $bobina,
         'Sem valor fiscal'
     );
@@ -81,10 +83,9 @@ if (($_GET['formato'] ?? '') === 'pdf') {
         ]);
     }
     $largura = $bobina === null ? 182 : $bobina - 8;
-    $pdf->tabela('', [['Campo', $bobina === null ? 50 : 21, 'L'], ['Informação', $bobina === null ? 132 : $largura - 21, 'L']], [
+    $pdf->tabela('', [['Campo', $bobina === null ? 50 : 24, 'L'], ['Informação', $bobina === null ? 132 : $largura - 24, 'L']], [
         ['Consumidor', $cliente],
         ['Pagamento', $venda['forma_pagamento']],
-        ['Total pago', $reais($venda['total'])],
     ]);
     $colunas = $bobina === null
         ? [['Produto', 92, 'L'], ['Qtd.', 18, 'R'], ['Preço un. (R$)', 34, 'R'], ['Subtotal (R$)', 38, 'R']]
@@ -97,6 +98,9 @@ if (($_GET['formato'] ?? '') === 'pdf') {
             : [$item['nome'], $quantidade, number_format($quantidade * $preco, 2, ',', '.')];
     }, $itens);
     $pdf->tabela('Itens da venda', $colunas, $linhas);
+    if ($bobina !== null) {
+        $pdf->totalTermico($reais($venda['total']));
+    }
     $pdf->enviar('mrstock-cupom-' . $numeroVenda . '.pdf');
 }
 
@@ -110,7 +114,7 @@ $pdfUrl = '?venda_id=' . $numeroVenda . '&formato=pdf';
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Cupom de venda #<?= $numeroVenda ?> | MrStock ERP</title>
     <link rel="icon" href="<?= BASE_URL ?>/assets/img/mr_stock_logo_branca.ico" type="image/x-icon">
-    <link rel="stylesheet" href="<?= BASE_URL ?>/css/cupom.css?v=1">
+    <link rel="stylesheet" href="<?= BASE_URL ?>/css/cupom.css?v=3">
 </head>
 <body>
     <div class="cupom-layout">
@@ -128,49 +132,33 @@ $pdfUrl = '?venda_id=' . $numeroVenda . '&formato=pdf';
 
         <main class="cupom">
             <header class="cupom-cabecalho">
-                <div class="cupom-marca">
-                    <img src="<?= BASE_URL ?>/assets/img/mr_stock_logo_branca.ico" alt="" width="26" height="26">
-                    <strong>MrStock ERP</strong>
-                </div>
-                <span class="cupom-data"><?= $esc($dataVenda) ?></span>
+                <strong class="cupom-marca"><?= $esc($nomeLoja) ?></strong>
+                <h1>Cupom de venda #<?= str_pad((string)$numeroVenda, 6, '0', STR_PAD_LEFT) ?></h1>
+                <p class="cupom-data"><?= $esc($dataVenda) ?></p>
+                <p class="cupom-simulacao">Simulação acadêmica · Sem valor fiscal</p>
             </header>
-
-            <h1>Cupom de venda #<?= $numeroVenda ?></h1>
-            <p class="cupom-simulacao">Simulação acadêmica · Sem valor fiscal</p>
-
-            <dl class="cupom-dados">
-                <div>
-                    <dt>Consumidor</dt>
-                    <dd><?= $esc($cliente) ?></dd>
-                    <?php if ($docMascarado !== ''): ?>
-                        <dd class="cupom-documento"><strong>CPF/CNPJ:</strong> <?= $esc($docMascarado) ?></dd>
-                    <?php endif; ?>
-                </div>
-                <div>
-                    <dt>Pagamento</dt>
-                    <dd><?= $esc((string)$venda['forma_pagamento']) ?></dd>
-                </div>
-                <div class="cupom-total">
-                    <dt>Total pago</dt>
-                    <dd><?= $reais($venda['total']) ?></dd>
-                </div>
-            </dl>
 
             <section aria-labelledby="itens-titulo">
                 <h2 id="itens-titulo">Itens da venda</h2>
                 <table class="cupom-itens" aria-labelledby="itens-titulo">
                     <thead>
                         <tr>
-                            <th scope="col">Produto</th>
+                            <th scope="col">Item / descrição</th>
                             <th scope="col">Qtd.</th>
-                            <th scope="col">Preço un.</th>
+                            <th scope="col">V. un.</th>
                             <th scope="col">Subtotal</th>
                         </tr>
                     </thead>
                     <tbody>
-                        <?php foreach ($itens as $item): ?>
+                        <?php foreach ($itens as $indice => $item): ?>
                             <tr>
-                                <td><?= $esc((string)$item['nome']) ?></td>
+                                <td>
+                                    <strong><?= str_pad((string)($indice + 1), 3, '0', STR_PAD_LEFT) ?></strong>
+                                    <?= $esc((string)$item['nome']) ?>
+                                    <?php if (!empty($item['codigo_de_barra'])): ?>
+                                        <span class="cupom-codigo"><?= $esc((string)$item['codigo_de_barra']) ?></span>
+                                    <?php endif; ?>
+                                </td>
                                 <td><?= (int)$item['quantidade'] ?></td>
                                 <td><?= $reais($item['preco_unitario']) ?></td>
                                 <td><?= $reais((int)$item['quantidade'] * (float)$item['preco_unitario']) ?></td>
@@ -183,9 +171,16 @@ $pdfUrl = '?venda_id=' . $numeroVenda . '&formato=pdf';
                 </table>
             </section>
 
+            <dl class="cupom-totais">
+                <div><dt>Unidades</dt><dd><?= $unidades ?></dd></div>
+                <div class="cupom-total"><dt>Total pago</dt><dd><?= $reais($venda['total']) ?></dd></div>
+                <div><dt>Pagamento</dt><dd><?= $esc((string)$venda['forma_pagamento']) ?></dd></div>
+            </dl>
             <footer class="cupom-rodape">
-                <span><?= $unidades ?> <?= $unidades === 1 ? 'unidade' : 'unidades' ?></span>
-                <strong>Total pago <?= $reais($venda['total']) ?></strong>
+                <div>Consumidor: <?= $esc($cliente) ?></div>
+                <?php if ($docMascarado !== ''): ?>
+                    <div><strong>CPF/CNPJ:</strong> <?= $esc($docMascarado) ?></div>
+                <?php endif; ?>
             </footer>
         </main>
     </div>
